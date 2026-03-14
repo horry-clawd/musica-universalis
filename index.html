@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Musica Universalis — The Music of the Spheres</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap');
+
+    :root {
+      --gold: #c9a84c;
+      --gold-light: #e8c96a;
+      --deep-space: #04060f;
+      --nebula: #0d1230;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      background: var(--deep-space);
+      color: #e8e8e0;
+      font-family: 'EB Garamond', Georgia, serif;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, .cinzel { font-family: 'Cinzel', serif; }
+
+    /* Star field */
+    #star-bg {
+      position: fixed; inset: 0; z-index: 0;
+      pointer-events: none;
+    }
+
+    #orrery-canvas {
+      display: block;
+      margin: 0 auto;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .planet-card {
+      background: rgba(13, 18, 48, 0.85);
+      border: 1px solid rgba(201, 168, 76, 0.25);
+      border-radius: 12px;
+      transition: all 0.3s ease;
+      cursor: pointer;
+    }
+    .planet-card:hover { border-color: rgba(201, 168, 76, 0.7); transform: translateY(-2px); }
+    .planet-card.active {
+      border-color: var(--gold);
+      box-shadow: 0 0 20px rgba(201, 168, 76, 0.35);
+    }
+
+    .glyph { font-size: 2rem; line-height: 1; }
+
+    .timeline-item {
+      border-left: 2px solid rgba(201, 168, 76, 0.3);
+      position: relative;
+    }
+    .timeline-item::before {
+      content: '';
+      position: absolute; left: -5px; top: 8px;
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--gold);
+    }
+
+    .ratio-badge {
+      font-family: 'Cinzel', serif;
+      font-size: 0.7rem;
+      letter-spacing: 0.05em;
+      background: rgba(201, 168, 76, 0.15);
+      border: 1px solid rgba(201, 168, 76, 0.4);
+      border-radius: 4px;
+      padding: 2px 6px;
+      color: var(--gold-light);
+    }
+
+    .pulse-ring {
+      animation: pulse-ring 2s ease-out infinite;
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.8); opacity: 1; }
+      100% { transform: scale(2); opacity: 0; }
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #7a5c1e, #c9a84c, #7a5c1e);
+      border: 1px solid var(--gold);
+      color: #fff;
+      font-family: 'Cinzel', serif;
+      letter-spacing: 0.1em;
+      transition: all 0.3s;
+    }
+    .btn-primary:hover { box-shadow: 0 0 25px rgba(201, 168, 76, 0.5); transform: translateY(-1px); }
+    .btn-primary:active { transform: translateY(0); }
+
+    .btn-secondary {
+      background: transparent;
+      border: 1px solid rgba(201, 168, 76, 0.4);
+      color: var(--gold-light);
+      font-family: 'Cinzel', serif;
+      letter-spacing: 0.08em;
+      transition: all 0.3s;
+    }
+    .btn-secondary:hover { border-color: var(--gold); background: rgba(201, 168, 76, 0.1); }
+
+    #info-panel {
+      transition: all 0.4s ease;
+      min-height: 80px;
+    }
+
+    .harmony-meter {
+      height: 4px;
+      border-radius: 2px;
+      background: linear-gradient(to right, #3b5bdb, #e67c00, #c9a84c);
+      transition: width 0.5s ease;
+    }
+
+    .note-badge {
+      font-family: 'Cinzel', serif;
+      font-size: 1.4rem;
+      font-weight: 700;
+    }
+
+    .gold-divider {
+      height: 1px;
+      background: linear-gradient(to right, transparent, var(--gold), transparent);
+    }
+
+    #musica-flash {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    #musica-flash.show { opacity: 1; }
+    #musica-flash.hide { opacity: 0; }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { animation: none !important; transition: opacity 0.1s !important; }
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: var(--deep-space); }
+    ::-webkit-scrollbar-thumb { background: rgba(201, 168, 76, 0.3); border-radius: 2px; }
+
+    .section-title {
+      font-family: 'Cinzel', serif;
+      color: var(--gold);
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      font-size: 0.75rem;
+    }
+  </style>
+</head>
+<body class="min-h-screen relative">
+
+<!-- Star background canvas -->
+<canvas id="star-bg"></canvas>
+
+<!-- Flash overlay for Musica Universalis moment -->
+<div id="musica-flash">
+  <div class="text-center">
+    <div style="font-family:'Cinzel',serif; font-size:clamp(1.5rem,5vw,3rem); color:#c9a84c; text-shadow: 0 0 40px #c9a84c, 0 0 80px rgba(201,168,76,0.5); letter-spacing:0.3em;">MUSICA UNIVERSALIS</div>
+    <div style="font-family:'EB Garamond',serif; font-size:1.1rem; color:rgba(232,201,106,0.8); margin-top:0.5rem; letter-spacing:0.1em; font-style:italic;">The Cosmos Sings in A Major</div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ HEADER ═══════════════════════════════ -->
+<header class="relative z-10 text-center pt-10 pb-6 px-4">
+  <div class="section-title mb-3">Horry's Lab — Nightly Build</div>
+  <h1 class="text-4xl md:text-6xl font-bold mb-3" style="color: var(--gold); text-shadow: 0 0 30px rgba(201,168,76,0.4); letter-spacing: 0.05em;">
+    Musica Universalis
+  </h1>
+  <div class="text-xl md:text-2xl italic mb-4" style="color: #b8b4a0; font-family: 'EB Garamond', serif;">
+    The Music of the Spheres
+  </div>
+  <p class="max-w-xl mx-auto text-sm md:text-base leading-relaxed" style="color: #8a8878;">
+    In 530 BCE, Pythagoras heard a blacksmith's hammers and discovered that harmony is ratio.
+    He then heard the same ratios in the sky. In 1619 CE, Johannes Kepler proved him right —
+    and found that the seven classical spheres sing a chord in <em>A major</em>.
+  </p>
+  <div class="gold-divider max-w-md mx-auto mt-6"></div>
+</header>
+
+<!-- ═══════════════════════════════ ORRERY ═══════════════════════════════ -->
+<section class="relative z-10 px-4 mt-2" id="orrery-section">
+  <canvas id="orrery-canvas" width="420" height="420" style="max-width: 100%;"></canvas>
+
+  <!-- Info panel -->
+  <div id="info-panel" class="max-w-sm mx-auto mt-3 px-4 py-3 rounded-xl text-center"
+       style="background: rgba(13,18,48,0.7); border: 1px solid rgba(201,168,76,0.2); min-height:90px;">
+    <div id="info-content" class="text-sm" style="color:#8a8878;">
+      <em>Tap any planet to hear its celestial tone</em>
+    </div>
+  </div>
+
+  <!-- Controls -->
+  <div class="flex flex-wrap gap-3 justify-center mt-4">
+    <button id="btn-play-all" class="btn-primary px-6 py-3 rounded-xl text-sm font-bold"
+            onclick="playAllSpheres()">
+      ✦ Sound All Seven Spheres
+    </button>
+    <button id="btn-stop" class="btn-secondary px-5 py-3 rounded-xl text-sm"
+            onclick="stopAll()">
+      ◼ Silence
+    </button>
+  </div>
+
+  <!-- Harmony meter -->
+  <div class="max-w-xs mx-auto mt-4">
+    <div class="flex justify-between mb-1">
+      <span class="section-title">Harmonic Resonance</span>
+      <span id="harmony-label" class="section-title" style="color:#8a8878;">—</span>
+    </div>
+    <div class="rounded-full overflow-hidden" style="background: rgba(255,255,255,0.06); height:4px;">
+      <div class="harmony-meter" id="harmony-bar" style="width:0%;"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════ PLANET CARDS ═══════════════════════════════ -->
+<section class="relative z-10 px-4 mt-10 max-w-2xl mx-auto">
+  <div class="section-title text-center mb-5">The Seven Classical Spheres</div>
+  <div id="planet-cards" class="grid grid-cols-1 gap-3">
+    <!-- Filled by JS -->
+  </div>
+</section>
+
+<!-- ═══════════════════════════════ KEPLER REVEAL ═══════════════════════════════ -->
+<section class="relative z-10 px-4 mt-12 max-w-2xl mx-auto">
+  <div class="gold-divider mb-8"></div>
+  <div class="section-title text-center mb-4">The Secret of the Chord</div>
+  <div class="rounded-2xl p-6" style="background: rgba(13,18,48,0.7); border: 1px solid rgba(201,168,76,0.2);">
+    <p class="text-base leading-relaxed mb-4" style="color:#c8c4b0;">
+      In 1619, Johannes Kepler published <em>Harmonices Mundi</em> — five books of mathematics, 
+      geometry, music theory, and astronomy. Book V contained his third law of planetary motion. 
+      But also something stranger:
+    </p>
+    <blockquote class="border-l-4 pl-4 my-4 italic text-lg" style="border-color:var(--gold); color:var(--gold-light);">
+      "The heavenly motions are nothing but a continuous song for several voices, to be perceived 
+      by the intellect, not by the ear."
+      <footer class="text-sm mt-2 not-italic" style="color:#8a8878;">— Johannes Kepler, <em>Harmonices Mundi</em> (1619)</footer>
+    </blockquote>
+    <p class="text-base leading-relaxed mt-4" style="color:#c8c4b0;">
+      Each planet's <strong style="color:var(--gold-light);">angular velocity at perihelion vs aphelion</strong> 
+      defines a musical interval. Earth sings <strong style="color:var(--gold-light);">Mi–Fa–Mi</strong> — 
+      which Kepler identified as <em>miseria–fames–miseria</em>: misery, famine, misery. 
+      The saddest song in the solar system.
+    </p>
+    <div class="mt-5 grid grid-cols-3 gap-2 text-center text-xs" style="color:#8a8878;">
+      <div class="p-2 rounded" style="background:rgba(201,168,76,0.08);">
+        <div class="text-lg mb-1">♄</div><div style="color:var(--gold);">Saturn</div>
+        <div>Mi — Fa</div><div class="text-xs opacity-60">Minor 3rd · 4:5</div>
+      </div>
+      <div class="p-2 rounded" style="background:rgba(201,168,76,0.08);">
+        <div class="text-lg mb-1">♃</div><div style="color:var(--gold);">Jupiter</div>
+        <div>Sol — La</div><div class="text-xs opacity-60">Minor 3rd · 5:6</div>
+      </div>
+      <div class="p-2 rounded" style="background:rgba(201,168,76,0.08);">
+        <div class="text-lg mb-1">♂</div><div style="color:var(--gold);">Mars</div>
+        <div>Fa — Sol</div><div class="text-xs opacity-60">Perfect 5th · 2:3</div>
+      </div>
+      <div class="p-2 rounded" style="background:rgba(201,168,76,0.08);">
+        <div class="text-lg mb-1">☀</div><div style="color:var(--gold);">Earth</div>
+        <div>Mi — Fa</div><div class="text-xs opacity-60">Semitone · 15:16</div>
+      </div>
+      <div class="p-2 rounded" style="background:rgba(201,168,76,0.08);">
+        <div class="text-lg mb-1">♀</div><div style="color:var(--gold);">Venus</div>
+        <div>Sol — Sol</div><div class="text-xs opacity-60">Unison · 24:25</div>
+      </div>
+      <div class="p-2 rounded" style="background:rgba(201,168,76,0.08);">
+        <div class="text-lg mb-1">☿</div><div style="color:var(--gold);">Mercury</div>
+        <div>Re — La</div><div class="text-xs opacity-60">Octave · 1:2</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════ HARMONY DATA TABLE ═══════════════════════════════ -->
+<section class="relative z-10 px-4 mt-12 max-w-2xl mx-auto">
+  <div class="gold-divider mb-8"></div>
+  <div class="section-title text-center mb-5">The Overtone Secret</div>
+  <div class="rounded-2xl p-5" style="background: rgba(13,18,48,0.7); border: 1px solid rgba(201,168,76,0.2);">
+    <p class="text-sm mb-5 leading-relaxed" style="color:#a0a898;">
+      When Pythagoras plucked a string, the harmonics it produced —
+      1×, 2×, 3×, 4×, 5×, 6×, 8× the fundamental — are the same ratios 
+      the planets hold in the sky. The universe didn't borrow from music. 
+      Music borrowed from the universe.
+    </p>
+    <div id="overtone-table" class="space-y-2">
+      <!-- Filled by JS from static JSON -->
+    </div>
+    <p class="text-xs mt-4 text-center italic" style="color:#5a5850;">
+      Together, these seven tones form a <strong style="color:var(--gold);">natural A major chord</strong> — 
+      the first chord the cosmos ever played.
+    </p>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════ CROSS-CULTURAL ═══════════════════════════════ -->
+<section class="relative z-10 px-4 mt-12 max-w-2xl mx-auto">
+  <div class="gold-divider mb-8"></div>
+  <div class="section-title text-center mb-5">One Truth, Many Tongues</div>
+  <div class="grid grid-cols-1 gap-4" id="culture-cards">
+    <!-- Filled by JS -->
+  </div>
+</section>
+
+<!-- ═══════════════════════════════ TIMELINE ═══════════════════════════════ -->
+<section class="relative z-10 px-4 mt-12 max-w-2xl mx-auto pb-16">
+  <div class="gold-divider mb-8"></div>
+  <div class="section-title text-center mb-6">From Pythagoras to LIGO</div>
+  <div class="space-y-6" id="timeline-section">
+    <!-- Filled by JS -->
+  </div>
+</section>
+
+<!-- ═══════════════════════════════ FOOTER ═══════════════════════════════ -->
+<footer class="relative z-10 text-center pb-8 px-4" style="color:#4a4840;">
+  <div class="gold-divider max-w-md mx-auto mb-4"></div>
+  <p class="text-xs italic">Musica Universalis — Nightly Build by Missy 🦫 · March 2026 · mstruschka.com/horry</p>
+</footer>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════════════
+// STATIC DATA
+// ═══════════════════════════════════════════════════════════════════════════
+
+const PLANETS = [
+  {
+    id: "saturn",
+    name: "Saturn",
+    latin: "Saturnus",
+    greek: "Κρόνος",
+    glyph: "♄",
+    color: "#d4af6a",
+    orbitR: 190,
+    size: 9,
+    period: 12.5,
+    freq: 55.0,
+    note: "A",
+    octave: 1,
+    harmonic: "1st harmonic",
+    ratio: "1:1",
+    keplerInterval: "Mi–Fa (minor 3rd)",
+    description: "The outermost of the ancient seven. Deep, slow, the bass note of creation. Kepler gave Saturn the widest range — minor third.",
+    quality: "melancholic gravitas"
+  },
+  {
+    id: "jupiter",
+    name: "Jupiter",
+    latin: "Iuppiter",
+    greek: "Ζεύς",
+    glyph: "♃",
+    color: "#c87941",
+    orbitR: 162,
+    size: 10,
+    period: 7.9,
+    freq: 110.0,
+    note: "A",
+    octave: 2,
+    harmonic: "2nd harmonic",
+    ratio: "2:1",
+    keplerInterval: "Sol–La (minor 3rd)",
+    description: "Kingly and expansive. The octave of Saturn — same note, twice the frequency. In Pythagorean theory, the octave is perfect consonance.",
+    quality: "regal consonance"
+  },
+  {
+    id: "mars",
+    name: "Mars",
+    latin: "Mars",
+    greek: "Ἄρης",
+    glyph: "♂",
+    color: "#c94040",
+    orbitR: 136,
+    size: 7,
+    period: 4.9,
+    freq: 165.0,
+    note: "E",
+    octave: 3,
+    harmonic: "3rd harmonic",
+    ratio: "3:2 (perfect fifth)",
+    keplerInterval: "Fa–Sol (perfect fifth)",
+    description: "The war god moves fast and wide. His interval — the perfect fifth — is the first truly harmonious ratio beyond the octave.",
+    quality: "martial urgency"
+  },
+  {
+    id: "sun",
+    name: "Sun",
+    latin: "Sol",
+    greek: "Ἥλιος",
+    glyph: "☀",
+    color: "#f5d060",
+    orbitR: 108,
+    size: 14,
+    period: 3.4,
+    freq: 220.0,
+    note: "A",
+    octave: 3,
+    harmonic: "4th harmonic",
+    ratio: "4:3 (perfect fourth)",
+    keplerInterval: "Middle tone of creation",
+    description: "The soul of the cosmos, conductor of all spheres. The fourth harmonic brings the chord home — pure, centered, the solar tone at A3.",
+    quality: "golden centre"
+  },
+  {
+    id: "venus",
+    name: "Venus",
+    latin: "Venus",
+    greek: "Ἀφροδίτη",
+    glyph: "♀",
+    color: "#e8e0a0",
+    orbitR: 82,
+    size: 8,
+    period: 2.1,
+    freq: 275.0,
+    note: "C#",
+    octave: 4,
+    harmonic: "5th harmonic",
+    ratio: "5:4 (major third)",
+    keplerInterval: "Sol–Sol (unison, most perfect)",
+    description: "Kepler found Venus the most perfect — her orbit barely changes, almost a perfect circle. She sings one almost-constant note. The major third of the chord.",
+    quality: "serene perfection"
+  },
+  {
+    id: "mercury",
+    name: "Mercury",
+    latin: "Mercurius",
+    greek: "Ἑρμής",
+    glyph: "☿",
+    color: "#a8b8d0",
+    orbitR: 58,
+    size: 6,
+    period: 1.1,
+    freq: 330.0,
+    note: "E",
+    octave: 4,
+    harmonic: "6th harmonic",
+    ratio: "6:5 (minor third)",
+    keplerInterval: "Re–La (widest range, fastest)",
+    description: "Messenger of the gods, fastest sphere. Mercury spans a full octave — the widest musical range. He carries news between the spheres.",
+    quality: "quicksilver eloquence"
+  },
+  {
+    id: "moon",
+    name: "Moon",
+    latin: "Luna",
+    greek: "Σελήνη",
+    glyph: "☽",
+    color: "#c8c8d0",
+    orbitR: 34,
+    size: 7,
+    period: 0.6,
+    freq: 440.0,
+    note: "A",
+    octave: 4,
+    harmonic: "8th harmonic",
+    ratio: "8:5 (minor sixth)",
+    keplerInterval: "Continuous tone (sphere closest to Earth)",
+    description: "Closest to Earth, she mediates between the cosmic music and mortal ears. Her constant tone is what we hear as silence — until we listen.",
+    quality: "intimate whisper"
+  }
+];
+
+const OVERTONE_DATA = [
+  { sphere: "Saturn ♄",   harmonic: "1×",  note: "A1",  freq: "55 Hz",   color: "#d4af6a" },
+  { sphere: "Jupiter ♃",  harmonic: "2×",  note: "A2",  freq: "110 Hz",  color: "#c87941" },
+  { sphere: "Mars ♂",     harmonic: "3×",  note: "E3",  freq: "165 Hz",  color: "#c94040" },
+  { sphere: "Sun ☀",      harmonic: "4×",  note: "A3",  freq: "220 Hz",  color: "#f5d060" },
+  { sphere: "Venus ♀",    harmonic: "5×",  note: "C#4", freq: "275 Hz",  color: "#e8e0a0" },
+  { sphere: "Mercury ☿",  harmonic: "6×",  note: "E4",  freq: "330 Hz",  color: "#a8b8d0" },
+  { sphere: "Moon ☽",     harmonic: "8×",  note: "A4",  freq: "440 Hz",  color: "#c8c8d0" }
+];
+
+const CULTURE_DATA = [
+  {
+    tradition: "Greek · Pythagoras",
+    script: "Μουσικὴ τῶν σφαιρῶν",
+    transliteration: "Mousikḗ tôn sphaírōn",
+    period: "c. 530 BCE",
+    idea: "Hammer weights revealed integer ratios (2:1, 3:2, 4:3). The same ratios govern planetary distances. To hear the spheres, one must purify the soul — the music is too constant to perceive.",
+    color: "#3b7dd8"
+  },
+  {
+    tradition: "Islamic · Ibn Sīnā (Avicenna)",
+    script: "موسيقى الأفلاك",
+    transliteration: "Mūsīqā al-aflāk",
+    period: "c. 1024 CE · Kitāb al-Shifāʾ",
+    idea: "Avicenna integrated Pythagorean ratios into Islamic modal theory. The maqāmāt — modes of Arabic music — correspond to the planetary hours. Play Rāst at dawn; play Hijāz when Saturn rules.",
+    color: "#2db876"
+  },
+  {
+    tradition: "Indian · Nārada Muni",
+    script: "स्वर-मण्डल",
+    transliteration: "Svara-maṇḍala",
+    period: "Ancient · Nāradīya Śikṣā",
+    idea: "The seven svaras (Sa Re Ga Ma Pa Dha Ni) were not invented — they were heard. Nārada Muni received them from the celestial spheres. Each svara carries a planetary deity, a season, a time of day.",
+    color: "#e67c00"
+  },
+  {
+    tradition: "Johannes Kepler",
+    script: "Harmonices Mundi",
+    transliteration: "The Harmony of the World",
+    period: "1619 CE · Book V",
+    idea: "Earth sings Mi–Fa–Mi (miseria–fames–miseria). Venus sings almost one note — the most perfect orbit. Mercury spans an octave. Kepler wept when he found it: \"I contemplate thy glory, O Lord.\"",
+    color: "#9b59b6"
+  }
+];
+
+const TIMELINE_DATA = [
+  {
+    year: "c. 530 BCE",
+    title: "Pythagoras and the Blacksmiths",
+    text: "Walking past a forge, Pythagoras noticed that hammers whose weights were in ratio 2:1, 3:2, or 4:3 sounded harmonious. He rushed home to verify with strings. Then looked at the sky. The distances of the spheres matched the ratios of sound. He never told anyone how he knew — it was a sacred secret of his brotherhood."
+  },
+  {
+    year: "c. 360 BCE",
+    title: "Plato's Timaeus: The World-Soul",
+    text: "The Demiurge (divine craftsman) builds the world-soul from strips of being cut in the proportions 1, 2, 3, 4, 9, 8, 27. These are the harmonic ratios. The cosmos is not just orderly — it is tuned. This is why the soul, which shares these proportions, can perceive beauty and truth."
+  },
+  {
+    year: "c. 54 BCE",
+    title: "Cicero's Dream of Scipio",
+    text: "Scipio Africanus the Younger dreams he is carried to the heavens. There he hears the celestial music — \"a great, full sound.\" His grandfather explains: \"This music is produced by the motion of the spheres at intervals corresponding to harmonic ratios. Trained mortals can copy this — that is music.\" Scipio asks why we cannot normally hear it. Because, says Africanus: you have grown deaf from living inside it."
+  },
+  {
+    year: "c. 500 CE",
+    title: "Boethius: Three Orders of Music",
+    text: "Boethius (Roman, later Christian) categorized music into three kinds: Musica Mundana (the music of the spheres — real but inaudible), Musica Humana (the music of the human body — the ratio of soul and body), and Musica Instrumentalis (what musicians play). Only the third type can be heard with mortal ears. Medieval European music theory was built on this framework for a thousand years."
+  },
+  {
+    year: "c. 1032 CE",
+    title: "Ibn Sīnā: Maqāmāt and Planets",
+    text: "In the Kitāb al-Shifāʾ (Book of Healing), Avicenna integrates planetary harmony into Islamic modal theory. The seven maqāmāt correspond to the seven planets — not metaphorically, but structurally. The intervals of Rāst, Ushshāq, and Nawā carry the ratios of the spheres. Music heals the body because it resonates with the planetary rhythms that govern it."
+  },
+  {
+    year: "1619 CE",
+    title: "Kepler: Earth Sings Mi–Fa–Mi",
+    text: "Johannes Kepler, having derived his three laws of planetary motion, published Harmonices Mundi. Each planet's angular speed at closest and farthest points from the Sun defines a musical interval. Earth: Mi–Fa–Mi (a semitone, up and back). This, Kepler wrote, means Earth sings miseria–fames–miseria. \"She repeats this two-note song through all eternity, meditating on her earthly lot.\" He cried when he found it."
+  },
+  {
+    year: "1687 CE",
+    title: "Newton's Silence",
+    text: "Newton's Principia replaced harmony with gravity. The spheres no longer needed to sing — they were held by mathematics. Most historians treat this as the death of Musica Universalis. What most historians don't mention: Newton privately believed in the prisca sapientia — the ancient wisdom — and suspected the Pythagoreans had hidden the law of gravity inside the music all along."
+  },
+  {
+    year: "2016 CE",
+    title: "LIGO Hears the Cosmos",
+    text: "On September 14, 2015, two black holes 1.3 billion light-years away spiraled together. The gravitational waves they produced — oscillations in spacetime itself — swept through Earth. LIGO's detectors converted them to audio. The signal was a 0.2-second chirp rising from 35 Hz to 250 Hz. It was, literally, the sound of the universe. Pythagoras was right about the wrong spheres."
+  }
+];
+
+// ═══════════════════════════════════════════════════════════════════════════
+// WEB AUDIO
+// ═══════════════════════════════════════════════════════════════════════════
+
+let audioCtx = null;
+const activeNodes = {};
+
+function ensureAudio() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function playTone(planet, duration = 4) {
+  ensureAudio();
+  const key = planet.id;
+  if (activeNodes[key]) {
+    stopTone(key);
+    return false; // toggled off
+  }
+
+  const osc = audioCtx.createOscillator();
+  const gainNode = audioCtx.createGain();
+  const reverb = audioCtx.createConvolver();
+
+  // Simple reverb via impulse
+  const len = audioCtx.sampleRate * 2;
+  const imp = audioCtx.createBuffer(2, len, audioCtx.sampleRate);
+  for (let c = 0; c < 2; c++) {
+    const d = imp.getChannelData(c);
+    for (let i = 0; i < len; i++) {
+      d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.5);
+    }
+  }
+  reverb.buffer = imp;
+
+  const dry = audioCtx.createGain();
+  const wet = audioCtx.createGain();
+  dry.gain.value = 0.7;
+  wet.gain.value = 0.35;
+
+  osc.type = 'sine';
+  osc.frequency.value = planet.freq;
+  gainNode.gain.setValueAtTime(0, audioCtx.currentTime);
+  gainNode.gain.linearRampToValueAtTime(0.25, audioCtx.currentTime + 0.5);
+
+  if (duration !== Infinity) {
+    gainNode.gain.setValueAtTime(0.25, audioCtx.currentTime + duration - 1);
+    gainNode.gain.linearRampToValueAtTime(0, audioCtx.currentTime + duration);
+  }
+
+  osc.connect(gainNode);
+  gainNode.connect(dry);
+  gainNode.connect(reverb);
+  reverb.connect(wet);
+  dry.connect(audioCtx.destination);
+  wet.connect(audioCtx.destination);
+  osc.start();
+  if (duration !== Infinity) osc.stop(audioCtx.currentTime + duration);
+
+  activeNodes[key] = { osc, gainNode };
+
+  if (duration !== Infinity) {
+    setTimeout(() => {
+      delete activeNodes[key];
+      updatePlanetUI(key, false);
+      updateHarmonyMeter();
+    }, duration * 1000);
+  }
+  return true; // toggled on
+}
+
+function stopTone(key) {
+  if (activeNodes[key]) {
+    try {
+      activeNodes[key].gainNode.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.4);
+      activeNodes[key].osc.stop(audioCtx.currentTime + 0.5);
+    } catch(e) {}
+    delete activeNodes[key];
+  }
+}
+
+function stopAll() {
+  PLANETS.forEach(p => {
+    stopTone(p.id);
+    updatePlanetUI(p.id, false);
+  });
+  updateHarmonyMeter();
+  setInfo('<em>Tap any planet to hear its celestial tone</em>');
+}
+
+function playAllSpheres() {
+  ensureAudio();
+  stopAll();
+  PLANETS.forEach((p, i) => {
+    setTimeout(() => {
+      playTone(p, Infinity);
+      updatePlanetUI(p.id, true);
+      updateHarmonyMeter();
+    }, i * 100);
+  });
+  // Flash
+  setTimeout(() => {
+    const flash = document.getElementById('musica-flash');
+    flash.classList.add('show');
+    setTimeout(() => flash.classList.add('hide'), 2800);
+    setTimeout(() => { flash.classList.remove('show'); flash.classList.remove('hide'); }, 3200);
+  }, 800);
+  setInfo(`
+    <div class="cinzel text-lg mb-1" style="color:var(--gold);">✦ All Seven Spheres ✦</div>
+    <div style="color:#c8c4b0;">You are hearing the A major overtone chord — the music Pythagoras described, Kepler calculated, and the universe keeps playing.</div>
+  `);
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// STAR BACKGROUND
+// ═══════════════════════════════════════════════════════════════════════════
+
+function initStars() {
+  const canvas = document.getElementById('star-bg');
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  const stars = [];
+  for (let i = 0; i < 220; i++) {
+    stars.push({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      r: Math.random() * 1.2 + 0.2,
+      alpha: Math.random() * 0.6 + 0.2,
+      twinkle: Math.random() * 0.02 + 0.005
+    });
+  }
+
+  let frame = 0;
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    stars.forEach(s => {
+      s.alpha += Math.sin(frame * s.twinkle) * 0.003;
+      s.alpha = Math.max(0.1, Math.min(0.8, s.alpha));
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(220,220,200,${s.alpha})`;
+      ctx.fill();
+    });
+    frame++;
+    requestAnimationFrame(draw);
+  }
+  draw();
+
+  window.addEventListener('resize', () => {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// ORRERY CANVAS
+// ═══════════════════════════════════════════════════════════════════════════
+
+const orreryCanvas = document.getElementById('orrery-canvas');
+const oCtx = orreryCanvas.getContext('2d');
+let angles = {};
+PLANETS.forEach(p => { angles[p.id] = Math.random() * Math.PI * 2; });
+const activePlanets = new Set();
+
+function resizeOrrery() {
+  const maxW = Math.min(window.innerWidth - 32, 480);
+  orreryCanvas.width = maxW;
+  orreryCanvas.height = maxW;
+}
+
+function drawOrrery(timestamp) {
+  const W = orreryCanvas.width;
+  const H = orreryCanvas.height;
+  const cx = W / 2, cy = H / 2;
+  const scale = W / 420;
+  oCtx.clearRect(0, 0, W, H);
+
+  // Gradient background
+  const grad = oCtx.createRadialGradient(cx, cy, 0, cx, cy, W * 0.5);
+  grad.addColorStop(0, 'rgba(20, 30, 70, 0.5)');
+  grad.addColorStop(1, 'rgba(4, 6, 15, 0)');
+  oCtx.fillStyle = grad;
+  oCtx.fillRect(0, 0, W, H);
+
+  // Draw orbits
+  PLANETS.forEach(p => {
+    const r = p.orbitR * scale;
+    oCtx.beginPath();
+    oCtx.arc(cx, cy, r, 0, Math.PI * 2);
+    const isActive = activePlanets.has(p.id);
+    oCtx.strokeStyle = isActive
+      ? `rgba(201,168,76,0.5)`
+      : `rgba(255,255,255,0.06)`;
+    oCtx.lineWidth = isActive ? 1.5 : 0.8;
+    oCtx.stroke();
+  });
+
+  // Sun at center
+  const sunGrad = oCtx.createRadialGradient(cx, cy, 0, cx, cy, 22 * scale);
+  sunGrad.addColorStop(0, '#fff8e0');
+  sunGrad.addColorStop(0.3, '#f5d060');
+  sunGrad.addColorStop(1, 'rgba(245,208,96,0)');
+  oCtx.beginPath();
+  oCtx.arc(cx, cy, 14 * scale, 0, Math.PI * 2);
+  oCtx.fillStyle = sunGrad;
+  oCtx.fill();
+
+  // Update angles and draw planets
+  const speed = 0.0004;
+  PLANETS.forEach(p => {
+    angles[p.id] += speed / p.period;
+    const r = p.orbitR * scale;
+    const x = cx + Math.cos(angles[p.id]) * r;
+    const y = cy + Math.sin(angles[p.id]) * r;
+    const isActive = activePlanets.has(p.id);
+    const pr = p.size * scale;
+
+    // Glow for active
+    if (isActive) {
+      const glow = oCtx.createRadialGradient(x, y, 0, x, y, pr * 4);
+      glow.addColorStop(0, p.color + 'aa');
+      glow.addColorStop(1, p.color + '00');
+      oCtx.beginPath();
+      oCtx.arc(x, y, pr * 4, 0, Math.PI * 2);
+      oCtx.fillStyle = glow;
+      oCtx.fill();
+    }
+
+    // Planet body
+    const pg = oCtx.createRadialGradient(x - pr * 0.3, y - pr * 0.3, 0, x, y, pr);
+    pg.addColorStop(0, '#fff');
+    pg.addColorStop(0.4, p.color);
+    pg.addColorStop(1, p.color + '99');
+    oCtx.beginPath();
+    oCtx.arc(x, y, pr, 0, Math.PI * 2);
+    oCtx.fillStyle = pg;
+    oCtx.fill();
+
+    // Saturn ring
+    if (p.id === 'saturn') {
+      oCtx.beginPath();
+      oCtx.ellipse(x, y, pr * 1.9, pr * 0.5, 0.4, 0, Math.PI * 2);
+      oCtx.strokeStyle = 'rgba(212,175,106,0.6)';
+      oCtx.lineWidth = pr * 0.35;
+      oCtx.stroke();
+    }
+
+    // Store position for hit detection
+    p._x = x; p._y = y; p._pr = pr;
+  });
+
+  requestAnimationFrame(drawOrrery);
+}
+
+// Hit test
+function hitTestOrrery(ex, ey) {
+  for (const p of PLANETS) {
+    if (!p._x) continue;
+    const dx = ex - p._x, dy = ey - p._y;
+    const hitR = Math.max(p._pr * 2.5, 20);
+    if (dx * dx + dy * dy < hitR * hitR) return p;
+  }
+  return null;
+}
+
+orreryCanvas.addEventListener('click', function(e) {
+  const rect = orreryCanvas.getBoundingClientRect();
+  const sx = orreryCanvas.width / rect.width;
+  const sy = orreryCanvas.height / rect.height;
+  const ex = (e.clientX - rect.left) * sx;
+  const ey = (e.clientY - rect.top) * sy;
+  const planet = hitTestOrrery(ex, ey);
+  if (planet) togglePlanet(planet);
+});
+
+orreryCanvas.addEventListener('touchend', function(e) {
+  e.preventDefault();
+  const rect = orreryCanvas.getBoundingClientRect();
+  const sx = orreryCanvas.width / rect.width;
+  const sy = orreryCanvas.height / rect.height;
+  const touch = e.changedTouches[0];
+  const ex = (touch.clientX - rect.left) * sx;
+  const ey = (touch.clientY - rect.top) * sy;
+  const planet = hitTestOrrery(ex, ey);
+  if (planet) togglePlanet(planet);
+}, { passive: false });
+
+function togglePlanet(planet) {
+  if (activePlanets.has(planet.id)) {
+    activePlanets.delete(planet.id);
+    stopTone(planet.id);
+    updatePlanetUI(planet.id, false);
+    setInfo('<em>Tap any planet to hear its celestial tone</em>');
+  } else {
+    activePlanets.add(planet.id);
+    playTone(planet, Infinity);
+    updatePlanetUI(planet.id, true);
+    setInfo(`
+      <div class="flex items-center gap-3 justify-center">
+        <span style="font-size:2rem;">${planet.glyph}</span>
+        <div>
+          <div class="cinzel font-bold" style="color:${planet.color}; font-size:1.1rem;">${planet.name}</div>
+          <div class="text-xs" style="color:#8a8878;">${planet.latin} · ${planet.greek}</div>
+        </div>
+        <div class="note-badge ml-4" style="color:${planet.color};">${planet.note}</div>
+      </div>
+      <div class="mt-2 text-xs leading-relaxed" style="color:#a0a898;">${planet.description}</div>
+      <div class="mt-1 text-xs italic" style="color:#6a6860;">${planet.freq} Hz · ${planet.ratio} · ${planet.quality}</div>
+    `);
+  }
+  updateHarmonyMeter();
+}
+
+function updatePlanetUI(id, active) {
+  if (active) {
+    activePlanets.add(id);
+  } else {
+    activePlanets.delete(id);
+  }
+  const card = document.querySelector(`[data-planet="${id}"]`);
+  if (card) {
+    card.classList.toggle('active', active);
+  }
+}
+
+function setInfo(html) {
+  document.getElementById('info-content').innerHTML = html;
+}
+
+function updateHarmonyMeter() {
+  const active = activePlanets.size;
+  const maxH = 100;
+  const harmonicScore = {
+    0: 0, 1: 20, 2: 45, 3: 60, 4: 75, 5: 85, 6: 93, 7: 100
+  };
+  const score = harmonicScore[active] || 0;
+  document.getElementById('harmony-bar').style.width = score + '%';
+  const labels = ['—', 'Unison', 'Interval', 'Triad', 'Tetrad', 'Pentad', 'Hexad', 'MUSICA UNIVERSALIS'];
+  document.getElementById('harmony-label').textContent = labels[active] || '—';
+  document.getElementById('harmony-label').style.color = active === 7 ? 'var(--gold)' : '#8a8878';
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// BUILD PLANET CARDS
+// ═══════════════════════════════════════════════════════════════════════════
+
+function buildPlanetCards() {
+  const container = document.getElementById('planet-cards');
+  PLANETS.forEach(p => {
+    const card = document.createElement('div');
+    card.className = 'planet-card p-4';
+    card.dataset.planet = p.id;
+    card.innerHTML = `
+      <div class="flex items-center gap-4">
+        <div style="font-size:2rem; color:${p.color}; min-width:2.5rem; text-align:center;">${p.glyph}</div>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="font-bold cinzel" style="color:${p.color};">${p.name}</span>
+            <span class="text-xs" style="color:#5a5850;">${p.latin} · ${p.greek}</span>
+          </div>
+          <div class="text-xs mt-1 leading-snug" style="color:#8a8878;">${p.keplerInterval}</div>
+        </div>
+        <div class="text-right flex-shrink-0">
+          <div class="note-badge" style="color:${p.color};">${p.note}</div>
+          <div class="ratio-badge mt-1 block">${p.ratio}</div>
+          <div class="text-xs mt-1" style="color:#5a5850;">${p.freq} Hz</div>
+        </div>
+      </div>
+    `;
+    card.onclick = () => togglePlanet(p);
+    card.addEventListener('touchend', (e) => { e.preventDefault(); togglePlanet(p); }, { passive: false });
+    container.appendChild(card);
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// BUILD OVERTONE TABLE
+// ═══════════════════════════════════════════════════════════════════════════
+
+function buildOvertoneTable() {
+  const container = document.getElementById('overtone-table');
+  OVERTONE_DATA.forEach(row => {
+    const div = document.createElement('div');
+    div.className = 'flex items-center gap-3 py-2';
+    div.style.borderBottom = '1px solid rgba(255,255,255,0.05)';
+    div.innerHTML = `
+      <div class="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0" 
+           style="background: ${row.color}22; border: 1px solid ${row.color}55;">
+        <span class="text-xs font-bold" style="color:${row.color};">${row.harmonic}</span>
+      </div>
+      <div class="flex-1 text-sm" style="color:#c8c4b0;">${row.sphere}</div>
+      <div class="text-sm font-bold cinzel" style="color:${row.color};">${row.note}</div>
+      <div class="text-xs" style="color:#5a5850;">${row.freq}</div>
+    `;
+    container.appendChild(div);
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// BUILD CULTURE CARDS
+// ═══════════════════════════════════════════════════════════════════════════
+
+function buildCultureCards() {
+  const container = document.getElementById('culture-cards');
+  CULTURE_DATA.forEach(c => {
+    const div = document.createElement('div');
+    div.className = 'rounded-xl p-5';
+    div.style.cssText = `background: rgba(13,18,48,0.7); border: 1px solid ${c.color}44;`;
+    div.innerHTML = `
+      <div class="flex items-start gap-3 mb-3">
+        <div class="w-2 h-2 rounded-full mt-2 flex-shrink-0" style="background:${c.color};"></div>
+        <div>
+          <div class="cinzel font-bold text-sm" style="color:${c.color};">${c.tradition}</div>
+          <div class="text-lg mt-1" style="color:#e8e8e0;">${c.script}</div>
+          <div class="text-xs italic" style="color:#6a6860;">${c.transliteration} · ${c.period}</div>
+        </div>
+      </div>
+      <p class="text-sm leading-relaxed" style="color:#a0a898;">${c.idea}</p>
+    `;
+    container.appendChild(div);
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// BUILD TIMELINE
+// ═══════════════════════════════════════════════════════════════════════════
+
+function buildTimeline() {
+  const container = document.getElementById('timeline-section');
+  TIMELINE_DATA.forEach(item => {
+    const div = document.createElement('div');
+    div.className = 'timeline-item pl-6';
+    div.innerHTML = `
+      <div class="section-title mb-1">${item.year}</div>
+      <div class="cinzel font-bold mb-2" style="color:#c8c4b0; font-size:0.95rem;">${item.title}</div>
+      <p class="text-sm leading-relaxed" style="color:#8a8878;">${item.text}</p>
+    `;
+    container.appendChild(div);
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════════════════════
+
+window.addEventListener('load', () => {
+  initStars();
+  resizeOrrery();
+  buildPlanetCards();
+  buildOvertoneTable();
+  buildCultureCards();
+  buildTimeline();
+  requestAnimationFrame(drawOrrery);
+  window.addEventListener('resize', resizeOrrery);
+});
+</script>
+</body>
+</html>
